@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit 1: My New School</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkblue: '#123C69',
+                        darkyellow: '#F4B400',
+                        darkpink: '#C2185B',
+                        lightbg: '#FFF8E7',
+                        cardwhite: '#FFFFFF',
+                        success: '#2E7D32',
+                        error: '#D32F2F'
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                        display: ['Baloo 2', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Import Map cho React (Thay thế cho CDN UMD cũ để tránh lỗi Babel Module) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18",
+            "react-dom/client": "https://esm.sh/react-dom@18/client",
+            "react/jsx-runtime": "https://esm.sh/react@18/jsx-runtime"
+        }
+    }
+    </script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body { background-color: #FFF8E7; color: #123C69; }
+        .card-shadow { box-shadow: 0 10px 25px -5px rgba(18, 60, 105, 0.1), 0 8px 10px -6px rgba(18, 60, 105, 0.1); }
+        .btn-hover { transition: all 0.2s ease-in-out; }
+        .btn-hover:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .btn-hover:active { transform: translateY(0); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #FFF8E7; }
+        ::-webkit-scrollbar-thumb { background: #F4B400; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #123C69; }
+
+        .flip-card { background-color: transparent; perspective: 1000px; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 1rem; display: flex; align-items: center; justify-content: center; padding: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .flip-card-front { background-color: #123C69; color: white; }
+        .flip-card-back { background-color: #F4B400; color: #123C69; transform: rotateY(180deg); }
+        
+        .selected-match { outline: 4px solid #F4B400; }
+        .matched { background-color: #2E7D32 !important; color: white !important; opacity: 0.8; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+
+        // --- DATA DEFINITIONS ---
+        const APP_DATA = {
+            sections: [
+                {
+                    id: 's1',
+                    title: 'Getting Started',
+                    desc: 'A special day, new friends, and school uniforms.',
+                    icon: '🎒',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: Who is who?', type: 'mcq',
+                            questions: [
+                                { q: "Who is Vy’s new friend?", options: ["Phong", "Duy", "Nam", "Mai"], answer: 1, explanation: "Duy is Vy’s new friend." },
+                                { q: "What are they wearing?", options: ["T-shirts", "Jeans", "School uniforms", "Sports clothes"], answer: 2, explanation: "They are wearing school uniforms." },
+                                { q: "What do they have?", options: ["New books", "New bikes", "New phones", "New toys"], answer: 0, explanation: "They have new books." }
+                            ]
+                        },
+                        {
+                            id: 'l2', title: 'Understanding: Check the conversation', type: 'tf',
+                            questions: [
+                                { q: "Vy, Phong and Duy go to the same school.", answer: true },
+                                { q: "Duy is Phong’s friend.", answer: false },
+                                { q: "Phong says Duy looks smart in his uniform.", answer: true },
+                                { q: "They have new subjects to study.", answer: true },
+                                { q: "Phong is wearing a school uniform.", answer: false }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Application: My first school day', type: 'fill-write',
+                            blanks: [
+                                { textBefore: "I wear ", textAfter: " on Monday.", answer: "uniforms", options: ["uniforms", "books", "English", "maths", "happy", "excited"] },
+                                { textBefore: "I have new ", textAfter: ".", answer: "books", options: ["uniforms", "books", "English", "maths", "happy", "excited"] },
+                                { textBefore: "I like to study ", textAfter: ".", answer: "English", options: ["uniforms", "books", "English", "maths", "happy", "excited"] },
+                                { textBefore: "My new friend is ", textAfter: ".", answer: "happy", options: ["uniforms", "books", "English", "maths", "happy", "excited"] }
+                            ],
+                            writing: "Write 2 sentences:\nMy first school day is ...\nI feel ..."
+                        }
+                    ]
+                },
+                {
+                    id: 's2',
+                    title: 'School Things',
+                    desc: 'Learn about objects in your classroom.',
+                    icon: '✏️',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: Match pictures', type: 'matching-image',
+                            pairs: [
+                                { left: "school bag", right: "🎒" },
+                                { left: "calculator", right: "🖩" },
+                                { left: "books", right: "📚" },
+                                { left: "pencil", right: "✏️" },
+                                { left: "ruler", right: "📏" },
+                                { left: "pen", right: "🖊️" }
+                            ]
+                        },
+                        {
+                            id: 'l2', title: 'Recognition: Match school things', type: 'matching',
+                            pairs: [
+                                { left: "pencil sharpener", right: "It makes pencils sharp." },
+                                { left: "compass", right: "It draws circles." },
+                                { left: "school bag", right: "You carry books in it." },
+                                { left: "calculator", right: "It helps you do maths." },
+                                { left: "rubber", right: "It erases mistakes." },
+                                { left: "pencil case", right: "You keep pens and pencils in it." }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Understanding: What is it?', type: 'mcq',
+                            questions: [
+                                { q: "You use it to erase mistakes. What is it?", options: ["compass", "rubber", "calculator", "school bag"], answer: 1 },
+                                { q: "You put pencils and pens in it.", options: ["pencil case", "school bag", "calculator", "compass"], answer: 0 },
+                                { q: "You use it to draw circles.", options: ["rubber", "pencil sharpener", "compass", "school bag"], answer: 2 }
+                            ]
+                        },
+                        {
+                            id: 'l4', title: 'Application: Pack your school bag', type: 'bag-pack',
+                            items: ["pencil case", "rubber", "compass", "calculator", "books", "school bag", "toy car", "banana"],
+                            correctItems: ["pencil case", "rubber", "compass", "calculator", "books"],
+                            writing: "Write one sentence: “In my school bag, I have ...”"
+                        }
+                    ]
+                },
+                {
+                    id: 's3',
+                    title: 'Vocabulary',
+                    desc: 'School subjects and activities.',
+                    icon: '📚',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: School vocabulary cards', type: 'flashcards',
+                            cards: [
+                                { term: "school lunch", def: "a meal at school" },
+                                { term: "exercise", def: "physical activity or a task" },
+                                { term: "English", def: "a school subject" },
+                                { term: "science", def: "a school subject about nature and experiments" },
+                                { term: "history", def: "a school subject about the past" },
+                                { term: "football", def: "a sport" },
+                                { term: "homework", def: "work students do at home" },
+                                { term: "lessons", def: "classes at school" },
+                                { term: "music", def: "a school subject with songs and sounds" }
+                            ]
+                        },
+                        {
+                            id: 'l2', title: 'Understanding: Put words in groups', type: 'sorting',
+                            words: ["football", "music", "homework", "exercise", "school lunch", "lessons", "English", "science", "history"],
+                            categories: [
+                                { name: "play", items: ["football", "music"] },
+                                { name: "do", items: ["homework", "exercise"] },
+                                { name: "have", items: ["school lunch", "lessons"] },
+                                { name: "study", items: ["English", "science", "history"] }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Application: Complete the school day', type: 'fill-blanks-simple',
+                            questions: [
+                                { q: "Vy and I often do _____ after school.", answer: "homework" },
+                                { q: "Nick plays _____ for the school team.", answer: "football" },
+                                { q: "Mrs Nguyen teaches all my _____ lessons.", answer: "history" },
+                                { q: "They are healthy. They do _____ every day.", answer: "exercise" },
+                                { q: "I study maths, English and _____ on Mondays.", answer: "science" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 's4',
+                    title: 'Pronunciation',
+                    desc: 'Sounds /ɑː/ and /ʌ/',
+                    icon: '🗣️',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: Sound sorting', type: 'sorting',
+                            words: ["smart", "art", "carton", "class", "subject", "study", "Monday", "compass"],
+                            categories: [
+                                { name: "/ɑː/", items: ["smart", "art", "carton", "class"] },
+                                { name: "/ʌ/", items: ["subject", "study", "Monday", "compass"] }
+                            ]
+                        },
+                        {
+                            id: 'l2', title: 'Understanding: Which sound do you hear?', type: 'mcq',
+                            questions: [
+                                { q: "Word: class", options: ["/ɑː/", "/ʌ/"], answer: 0 },
+                                { q: "Word: subject", options: ["/ɑː/", "/ʌ/"], answer: 1 },
+                                { q: "Word: smart", options: ["/ɑː/", "/ʌ/"], answer: 0 },
+                                { q: "Word: compass", options: ["/ɑː/", "/ʌ/"], answer: 1 }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Application: Sound in sentences', type: 'mcq',
+                            questions: [
+                                { q: "My brother has a new ________.", options: ["compass", "class", "smart", "art"], answer: 0 },
+                                { q: "Which word has the sound /ɑː/? Our classroom is large.", options: ["our", "classroom", "is", "large"], answer: 1 },
+                                { q: "Choose the word with /ʌ/.", options: ["Monday", "art", "class", "smart"], answer: 0 }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 's5',
+                    title: 'Grammar',
+                    desc: 'Present simple and adverbs of frequency.',
+                    icon: '⚙️',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: Present simple quiz', type: 'mcq',
+                            questions: [
+                                { q: "We ________ new subjects this school year.", options: ["have", "has", "having", "to have"], answer: 0 },
+                                { q: "Duy ________ to school every day.", options: ["cycling", "cycle", "cycles", "is cycle"], answer: 2 },
+                                { q: "My new school ________ in the centre of the village.", options: ["not", "isn’t", "doesn’t", "don’t"], answer: 1 },
+                                { q: "My friend has a sister, but she ________ a brother.", options: ["not has", "don’t have", "doesn’t have", "isn’t have"], answer: 2 }
+                            ]
+                        },
+                        {
+                            id: 'l2', title: 'Understanding: Interview Duy', type: 'fill-blanks-simple',
+                            questions: [
+                                { q: "My school _____ a large playground.", answer: "has" },
+                                { q: "I _____ many new friends.", answer: "have" },
+                                { q: "I _____ my new friends.", answer: "like" },
+                                { q: "Vy _____ to school with me.", answer: "walks" },
+                                { q: "We often _____ our bicycles to school.", answer: "ride" },
+                                { q: "I _____ home at 4 p.m. every day.", answer: "go" }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Application: School Habits', type: 'ordering-writing',
+                            ordering: {
+                                title: "Frequency pyramid (Order from most to least often)",
+                                items: ["sometimes", "always", "never", "usually", "rarely"],
+                                correct: ["always", "usually", "sometimes", "rarely", "never"]
+                            },
+                            writing: "Write 4 sentences about your school habits using: always, usually, sometimes, never. \nExample: I usually do my homework after school."
+                        }
+                    ]
+                },
+                {
+                    id: 's6',
+                    title: 'Communication',
+                    desc: 'Meeting new friends and asking questions.',
+                    icon: '💬',
+                    levels: [
+                        {
+                            id: 'l1', title: 'Recognition: Introduce a friend', type: 'ordering',
+                            titleText: "Put the dialogue in the correct order:",
+                            items: ["Hi, nice to meet you.", "This is my new friend, Duy.", "Nice to meet you, too.", "Hi, Phong."],
+                            correct: ["This is my new friend, Duy.", "Hi, nice to meet you.", "Hi, Phong.", "Nice to meet you, too."]
+                        },
+                        {
+                            id: 'l2', title: 'Understanding: Make a new friend', type: 'mcq',
+                            questions: [
+                                { q: "You want to know your friend’s favourite subject. What do you ask?", options: ["What is your favourite subject?", "Are you hungry?", "Where do you live?", "Do you play football?"], answer: 0 },
+                                { q: "You want to know how your friend goes to school.", options: ["Do you like music?", "How do you go to school?", "Are you from around here?", "What do you do after school?"], answer: 1 },
+                                { q: "You want to introduce your friend.", options: ["This is my new friend.", "I am hungry.", "I do homework.", "I like maths."], answer: 0 }
+                            ]
+                        },
+                        {
+                            id: 'l3', title: 'Application: Are you a good friend?', type: 'survey',
+                            questions: [
+                                "Do you remember your classmates’ names?",
+                                "Do you listen to your friends’ advice?",
+                                "Do you share things with classmates?",
+                                "Do you help your classmates with homework?",
+                                "Do you keep your friends’ secrets?",
+                                "Do you play with your classmates at break time?",
+                                "Do you go to school with your friends?",
+                                "Do you listen when your classmates are talking?"
+                            ]
+                        }
+                    ]
+                }
+            ],
+            review: {
+                mcqs: [
+                    { q: "You use it to erase mistakes.", options: ["rubber", "compass", "football", "science"], answer: 0 },
+                    { q: "Choose the correct phrase.", options: ["make homework", "do homework", "play homework", "have homework"], answer: 1 },
+                    { q: "Choose the school subject.", options: ["pencil case", "football", "history", "school bag"], answer: 2 },
+                    { q: "Choose the correct phrase.", options: ["play football", "do football", "study football", "have football"], answer: 0 },
+                    { q: "She ________ to school every day.", options: ["go", "goes", "going", "to go"], answer: 1 },
+                    { q: "We ________ new books.", options: ["has", "having", "have", "to have"], answer: 2 },
+                    { q: "He ________ have a calculator.", options: ["don’t", "doesn’t", "isn’t", "not"], answer: 1 },
+                    { q: "Nice to meet you.", options: ["I am fine.", "Nice to meet you, too.", "I go to school.", "I like football."], answer: 1 },
+                    { q: "You want to know your friend’s favourite subject.", options: ["What is your favourite subject?", "Where is your school bag?", "Are you a teacher?", "Do you have a pencil?"], answer: 0 },
+                    { q: "Put the adverb in the correct place: I do my homework after school. (usually)", options: ["Usually I do my homework after school.", "I usually do my homework after school.", "I do usually my homework after school.", "I do my homework usually after school."], answer: 1 }
+                ],
+                writing: "Write 4–5 sentences about your new school. You can write about your school name, things, subjects, friends, or habits."
+            }
+        };
+
+        // --- AUDIO HELPERS ---
+        const playCorrectSound = () => {
+            // Nhạc vui nhộn, to và hấp dẫn (Hiệu ứng chiến thắng trò chơi)
+            const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3'); 
+            audio.volume = 1.0; // Tăng mức âm lượng lên tối đa
+            audio.play().catch(e => console.log('Audio play failed:', e));
+        };
+
+        // --- CONFETTI HELPERS ---
+        const fireConfetti = (x = 0.5, y = 0.5) => {
+            const count = 300; // Tăng số lượng để bung ra hoành tráng hơn
+            const defaults = {
+                origin: { x, y },
+                shapes: ['star'], // Chỉ bung ra hình các ngôi sao
+                colors: ['#F4B400', '#FFD700', '#FFEB3B', '#C2185B', '#123C69'] // Thêm các sắc vàng rực rỡ
+            };
+
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 1.2 }); // Kích thước ngôi sao to hơn
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.5 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+        };
+
+
+        // --- COMPONENTS ---
+
+        const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false }) => {
+            const baseStyle = "px-6 py-3 rounded-full font-bold text-lg btn-hover shadow-md " + (disabled ? "opacity-50 cursor-not-allowed " : "cursor-pointer ");
+            const variants = {
+                primary: "bg-darkpink text-white hover:bg-opacity-90",
+                secondary: "bg-darkyellow text-darkblue hover:bg-opacity-90",
+                outline: "border-2 border-darkblue text-darkblue hover:bg-darkblue hover:text-white",
+                success: "bg-success text-white",
+                error: "bg-error text-white"
+            };
+            return (
+                <button onClick={disabled ? undefined : onClick} className={`${baseStyle} ${variants[variant]} ${className}`} disabled={disabled}>
+                    {children}
+                </button>
+            );
+        }
+
+        // --- ACTIVITY COMPONENTS ---
+
+        const MCQActivity = ({ data, onComplete }) => {
+            const [answers, setAnswers] = useState(Array(data.questions.length).fill(null));
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const handleSelect = (qIdx, oIdx, e) => {
+                if (submitted) return;
+                const newAnswers = [...answers];
+                newAnswers[qIdx] = oIdx;
+                setAnswers(newAnswers);
+                
+                // Realtime feedback and effects for correct answer
+                if (oIdx === data.questions[qIdx].answer && answers[qIdx] !== oIdx) {
+                    playCorrectSound();
+                    
+                    // Fire confetti from the clicked button's position
+                    const rect = e.target.getBoundingClientRect();
+                    const x = (rect.left + rect.width / 2) / window.innerWidth;
+                    const y = (rect.top + rect.height / 2) / window.innerHeight;
+                    fireConfetti(x, y);
+                }
+            };
+
+            const checkAnswers = () => {
+                let correct = 0;
+                answers.forEach((ans, idx) => {
+                    if (ans === data.questions[idx].answer) correct++;
+                });
+                setScore(correct);
+                setSubmitted(true);
+            };
+
+            return (
+                <div className="space-y-6 w-full max-w-2xl mx-auto">
+                    {data.questions.map((q, qIdx) => (
+                        <div key={qIdx} className="bg-white p-6 rounded-2xl shadow-sm border-2 border-transparent">
+                            <h3 className="font-display text-xl mb-4 font-bold">{qIdx + 1}. {q.q}</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {q.options.map((opt, oIdx) => {
+                                    const isSelected = answers[qIdx] === oIdx;
+                                    const isCorrect = oIdx === q.answer;
+                                    let btnClass = "bg-lightbg text-darkblue border-2 border-transparent";
+                                    
+                                    if (submitted) {
+                                        if (isCorrect) btnClass = "bg-success text-white border-2 border-success";
+                                        else if (isSelected && !isCorrect) btnClass = "bg-error text-white border-2 border-error";
+                                    } else if (isSelected) {
+                                        btnClass = "border-2 border-darkyellow bg-yellow-50";
+                                    }
+
+                                    return (
+                                        <div key={oIdx} onClick={(e) => handleSelect(qIdx, oIdx, e)}
+                                             className={`p-3 rounded-xl cursor-pointer font-bold text-center transition-all ${btnClass} hover:shadow-md`}>
+                                            {opt}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                            {submitted && q.explanation && answers[qIdx] !== q.answer && (
+                                <p className="mt-3 text-error font-semibold text-sm">{q.explanation}</p>
+                            )}
+                        </div>
+                    ))}
+                    <div className="text-center mt-8">
+                        {!submitted ? (
+                            <Button onClick={checkAnswers} disabled={answers.includes(null)}>Check Answers</Button>
+                        ) : (
+                            <div className="bg-white p-6 rounded-2xl shadow-sm text-center">
+                                <h3 className="font-display text-2xl font-bold mb-2">Score: {score} / {data.questions.length}</h3>
+                                <p className="mb-4 font-semibold">{score === data.questions.length ? "Excellent job!" : "Keep practicing!"}</p>
+                                <div className="flex justify-center gap-4">
+                                    <Button onClick={() => { setSubmitted(false); setAnswers(Array(data.questions.length).fill(null)); }} variant="outline">Try Again</Button>
+                                    <Button onClick={() => onComplete(score)}>Continue</Button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const TFActivity = ({ data, onComplete }) => {
+            const mcqData = {
+                questions: data.questions.map(q => ({
+                    q: q.q,
+                    options: ["True", "False"],
+                    answer: q.answer ? 0 : 1
+                }))
+            };
+            return <MCQActivity data={mcqData} onComplete={onComplete} />;
+        };
+
+        const MatchingActivity = ({ data, onComplete }) => {
+            const [leftItems, setLeftItems] = useState([]);
+            const [rightItems, setRightItems] = useState([]);
+            const [selectedLeft, setSelectedLeft] = useState(null);
+            const [selectedRight, setSelectedRight] = useState(null);
+            const [matches, setMatches] = useState([]); // array of left text
+            
+            useEffect(() => {
+                const shuffledLeft = [...data.pairs].map(p => p.left).sort(() => Math.random() - 0.5);
+                const shuffledRight = [...data.pairs].map(p => p.right).sort(() => Math.random() - 0.5);
+                setLeftItems(shuffledLeft);
+                setRightItems(shuffledRight);
+            }, [data]);
+
+            useEffect(() => {
+                if (selectedLeft && selectedRight) {
+                    const isMatch = data.pairs.find(p => p.left === selectedLeft && p.right === selectedRight);
+                    if (isMatch) {
+                        playCorrectSound();
+                        fireConfetti();
+                        setMatches([...matches, selectedLeft]);
+                        setSelectedLeft(null);
+                        setSelectedRight(null);
+                    } else {
+                        setTimeout(() => {
+                            setSelectedLeft(null);
+                            setSelectedRight(null);
+                        }, 500);
+                    }
+                }
+            }, [selectedLeft, selectedRight]);
+
+            const isDone = matches.length === data.pairs.length;
+
+            return (
+                <div className="w-full max-w-4xl mx-auto">
+                    <p className="text-center font-bold text-lg mb-6">Click a word on the left, then click its meaning on the right!</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            {leftItems.map((item, idx) => {
+                                const isMatched = matches.includes(item);
+                                const isSelected = selectedLeft === item;
+                                return (
+                                    <div key={`l-${idx}`} 
+                                         onClick={() => !isMatched && setSelectedLeft(item)}
+                                         className={`p-4 rounded-xl cursor-pointer font-bold text-center transition-all bg-white shadow-sm border-2 
+                                            ${isMatched ? 'matched' : isSelected ? 'border-darkyellow bg-yellow-50 transform scale-105' : 'border-transparent hover:shadow-md'}`}>
+                                        {item}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        <div className="space-y-3">
+                            {rightItems.map((item, idx) => {
+                                const correctLeft = data.pairs.find(p => p.right === item).left;
+                                const isMatched = matches.includes(correctLeft);
+                                const isSelected = selectedRight === item;
+                                return (
+                                    <div key={`r-${idx}`} 
+                                         onClick={() => !isMatched && setSelectedRight(item)}
+                                         className={`p-4 rounded-xl cursor-pointer font-bold text-center transition-all bg-white shadow-sm border-2 
+                                            ${isMatched ? 'matched' : isSelected ? 'border-darkyellow bg-yellow-50 transform scale-105' : 'border-transparent hover:shadow-md'}`}>
+                                        {item}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </div>
+                    {isDone && (
+                        <div className="text-center mt-8 p-6 bg-white rounded-2xl shadow-sm">
+                            <h3 className="font-display text-2xl font-bold mb-4 text-success">All Matched! Great job!</h3>
+                            <Button onClick={() => onComplete(matches.length)}>Continue</Button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const MatchingImageActivity = ({ data, onComplete }) => {
+            const [leftItems, setLeftItems] = useState([]);
+            const [rightItems, setRightItems] = useState([]);
+            const [selectedLeft, setSelectedLeft] = useState(null);
+            const [selectedRight, setSelectedRight] = useState(null);
+            const [matches, setMatches] = useState([]);
+            
+            useEffect(() => {
+                const shuffledLeft = [...data.pairs].map(p => p.left).sort(() => Math.random() - 0.5);
+                const shuffledRight = [...data.pairs].map(p => p.right).sort(() => Math.random() - 0.5);
+                setLeftItems(shuffledLeft);
+                setRightItems(shuffledRight);
+            }, [data]);
+
+            useEffect(() => {
+                if (selectedLeft && selectedRight) {
+                    const isMatch = data.pairs.find(p => p.left === selectedLeft && p.right === selectedRight);
+                    if (isMatch) {
+                        playCorrectSound();
+                        fireConfetti();
+                        setMatches([...matches, selectedLeft]);
+                        setSelectedLeft(null);
+                        setSelectedRight(null);
+                    } else {
+                        setTimeout(() => {
+                            setSelectedLeft(null);
+                            setSelectedRight(null);
+                        }, 500);
+                    }
+                }
+            }, [selectedLeft, selectedRight]);
+
+            const isDone = matches.length === data.pairs.length;
+
+            return (
+                <div className="w-full max-w-4xl mx-auto">
+                    <p className="text-center font-bold text-lg mb-6">Click a word, then click its picture!</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            {leftItems.map((item, idx) => {
+                                const isMatched = matches.includes(item);
+                                const isSelected = selectedLeft === item;
+                                return (
+                                    <div key={`l-${idx}`} 
+                                         onClick={() => !isMatched && setSelectedLeft(item)}
+                                         className={`p-4 rounded-xl cursor-pointer font-bold text-center transition-all bg-white shadow-sm border-2 flex items-center justify-center min-h-[80px] text-xl
+                                            ${isMatched ? 'matched' : isSelected ? 'border-darkyellow bg-yellow-50 transform scale-105' : 'border-transparent hover:shadow-md'}`}>
+                                        {item}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        <div className="space-y-3">
+                            {rightItems.map((item, idx) => {
+                                const correctLeft = data.pairs.find(p => p.right === item).left;
+                                const isMatched = matches.includes(correctLeft);
+                                const isSelected = selectedRight === item;
+                                return (
+                                    <div key={`r-${idx}`} 
+                                         onClick={() => !isMatched && setSelectedRight(item)}
+                                         className={`p-4 rounded-xl cursor-pointer font-bold text-center transition-all bg-white shadow-sm border-2 flex items-center justify-center min-h-[80px] text-6xl
+                                            ${isMatched ? 'matched' : isSelected ? 'border-darkyellow bg-yellow-50 transform scale-105' : 'border-transparent hover:shadow-md'}`}>
+                                        {item}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </div>
+                    {isDone && (
+                        <div className="text-center mt-8 p-6 bg-white rounded-2xl shadow-sm">
+                            <h3 className="font-display text-2xl font-bold mb-4 text-success">All Matched! Great picture skills!</h3>
+                            <Button onClick={() => onComplete(matches.length)}>Continue</Button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const SortingActivity = ({ data, onComplete }) => {
+            const [unassigned, setUnassigned] = useState(data.words.sort(() => Math.random() - 0.5));
+            const [assignments, setAssignments] = useState(data.categories.reduce((acc, cat) => ({...acc, [cat.name]: []}), {}));
+            const [selectedWord, setSelectedWord] = useState(null);
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const handleWordClick = (word) => {
+                if (submitted) return;
+                setSelectedWord(word);
+            };
+
+            const handleCatClick = (catName, e) => {
+                if (!selectedWord || submitted) return;
+                
+                // Remove from unassigned or current category
+                let newUnassigned = unassigned.filter(w => w !== selectedWord);
+                let newAssignments = { ...assignments };
+                Object.keys(newAssignments).forEach(k => {
+                    newAssignments[k] = newAssignments[k].filter(w => w !== selectedWord);
+                });
+
+                // Add to new category
+                newAssignments[catName].push(selectedWord);
+                
+                setUnassigned(newUnassigned);
+                setAssignments(newAssignments);
+                
+                // Check if the placement is correct right away
+                const catInfo = data.categories.find(c => c.name === catName);
+                if (catInfo && catInfo.items.includes(selectedWord)) {
+                    playCorrectSound();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = (rect.left + rect.width / 2) / window.innerWidth;
+                    const y = (rect.top + rect.height / 2) / window.innerHeight;
+                    fireConfetti(x, y);
+                }
+
+                setSelectedWord(null);
+            };
+
+            const checkSorting = () => {
+                let s = 0;
+                data.categories.forEach(cat => {
+                    assignments[cat.name].forEach(word => {
+                        if (cat.items.includes(word)) s++;
+                    });
+                });
+                setScore(s);
+                setSubmitted(true);
+            };
+
+            const reset = () => {
+                setUnassigned(data.words.sort(() => Math.random() - 0.5));
+                setAssignments(data.categories.reduce((acc, cat) => ({...acc, [cat.name]: []}), {}));
+                setSubmitted(false);
+                setSelectedWord(null);
+            };
+
+            return (
+                <div className="w-full max-w-5xl mx-auto">
+                    <p className="text-center font-bold text-lg mb-4">Click a word, then click the correct box!</p>
+                    
+                    <div className="flex flex-wrap gap-3 justify-center mb-8 min-h-[60px]">
+                        {unassigned.map(word => (
+                            <div key={word} onClick={() => handleWordClick(word)}
+                                 className={`px-4 py-2 rounded-full font-bold cursor-pointer transition-all border-2 
+                                    ${selectedWord === word ? 'bg-darkyellow text-white border-darkyellow scale-110 shadow-lg' : 'bg-white text-darkblue border-gray-200 hover:shadow-md'}`}>
+                                {word}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className={`grid grid-cols-1 md:grid-cols-${Math.min(data.categories.length, 4)} gap-4`}>
+                        {data.categories.map(cat => (
+                            <div key={cat.name} onClick={(e) => handleCatClick(cat.name, e)}
+                                 className="bg-white rounded-2xl p-4 shadow-sm min-h-[150px] border-2 border-dashed border-gray-300 cursor-pointer hover:bg-gray-50 transition-colors">
+                                <h4 className="font-display font-bold text-center text-xl text-darkpink mb-3">{cat.name}</h4>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {assignments[cat.name].map(word => {
+                                        let bClass = "bg-lightbg text-darkblue";
+                                        if (submitted) {
+                                            if (cat.items.includes(word)) bClass = "bg-success text-white";
+                                            else bClass = "bg-error text-white";
+                                        } else if (selectedWord === word) {
+                                            bClass = "bg-darkyellow text-white";
+                                        }
+                                        return (
+                                            <div key={word} onClick={(e) => { e.stopPropagation(); handleWordClick(word); }}
+                                                 className={`px-3 py-1 rounded-full text-sm font-bold cursor-pointer ${bClass}`}>
+                                                {word}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="text-center mt-8">
+                        {!submitted ? (
+                            <Button onClick={checkSorting} disabled={unassigned.length > 0}>Check Answers</Button>
+                        ) : (
+                            <div className="bg-white p-6 rounded-2xl shadow-sm inline-block w-full max-w-md text-center">
+                                <h3 className="font-display text-2xl font-bold mb-2">Score: {score} / {data.words.length}</h3>
+                                <div className="flex justify-center gap-4 mt-4">
+                                    <Button onClick={reset} variant="outline">Try Again</Button>
+                                    <Button onClick={() => onComplete(score)}>Continue</Button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const BagPackActivity = ({ data, onComplete }) => {
+            const [selected, setSelected] = useState([]);
+            const [writing, setWriting] = useState('');
+            const [submitted, setSubmitted] = useState(false);
+
+            const toggleItem = (item, e) => {
+                if (submitted) return;
+                if (selected.includes(item)) {
+                     setSelected(selected.filter(i => i !== item));
+                } else {
+                     setSelected([...selected, item]);
+                     // effect if it's a correct item
+                     if (data.correctItems.includes(item)) {
+                         playCorrectSound();
+                         const rect = e.target.getBoundingClientRect();
+                         const x = (rect.left + rect.width / 2) / window.innerWidth;
+                         const y = (rect.top + rect.height / 2) / window.innerHeight;
+                         fireConfetti(x, y);
+                     }
+                }
+            };
+
+            const check = () => {
+                setSubmitted(true);
+            };
+
+            const isCorrectItems = selected.length === data.correctItems.length && selected.every(i => data.correctItems.includes(i));
+            const hasFunnyError = selected.includes("school bag");
+
+            return (
+                <div className="w-full max-w-3xl mx-auto space-y-8">
+                    <p className="text-center font-bold text-lg">Choose {data.correctItems.length} things you need for school.</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        {data.items.map(item => {
+                            const isSel = selected.includes(item);
+                            let bgClass = "bg-white border-transparent hover:shadow-md";
+                            if (submitted) {
+                                if (isSel && data.correctItems.includes(item)) bgClass = "bg-success text-white border-success";
+                                else if (isSel && !data.correctItems.includes(item)) bgClass = "bg-error text-white border-error";
+                                else if (!isSel && data.correctItems.includes(item)) bgClass = "bg-yellow-100 border-yellow-400";
+                            } else if (isSel) {
+                                bgClass = "border-darkyellow bg-yellow-50 transform scale-105";
+                            }
+
+                            return (
+                                <div key={item} onClick={(e) => toggleItem(item, e)}
+                                     className={`p-4 rounded-xl cursor-pointer font-bold text-center transition-all border-2 shadow-sm ${bgClass}`}>
+                                    {item}
+                                </div>
+                            )
+                        })}
+                    </div>
+
+                    <div className="bg-white p-6 rounded-2xl shadow-sm">
+                        <label className="block font-bold text-lg mb-2">{data.writing}</label>
+                        <textarea className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-darkblue outline-none" 
+                                  rows="2" placeholder="In my school bag, I have..."
+                                  value={writing} onChange={e => setWriting(e.target.value)} disabled={submitted}></textarea>
+                    </div>
+
+                    <div className="text-center">
+                        {!submitted ? (
+                            <Button onClick={check} disabled={selected.length === 0 || writing.length < 5}>Pack Bag</Button>
+                        ) : (
+                            <div className="bg-white p-6 rounded-2xl shadow-sm inline-block w-full text-center">
+                                {hasFunnyError && <p className="text-error font-bold mb-4">A school bag cannot be inside another school bag! 😄</p>}
+                                <h3 className="font-display text-2xl font-bold mb-2">{isCorrectItems ? "Great packing!" : "Check your items again!"}</h3>
+                                <p className="mb-4 text-gray-600">Your sentence: <i>{writing}</i></p>
+                                <div className="flex justify-center gap-4 mt-4">
+                                    <Button onClick={() => { setSubmitted(false); setSelected([]); setWriting(''); }} variant="outline">Try Again</Button>
+                                    <Button onClick={() => onComplete(isCorrectItems ? 5 : 2)}>Continue</Button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )
+        };
+
+        const FlashcardsActivity = ({ data, onComplete }) => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [flipped, setFlipped] = useState(false);
+            const [knownCount, setKnownCount] = useState(0);
+
+            const handleNext = (known) => {
+                setFlipped(false);
+                setTimeout(() => {
+                    if (known) setKnownCount(k => k + 1);
+                    if (currentIndex < data.cards.length - 1) {
+                        setCurrentIndex(currentIndex + 1);
+                    } else {
+                        onComplete(knownCount + (known ? 1 : 0));
+                    }
+                }, 150);
+            };
+
+            const card = data.cards[currentIndex];
+
+            return (
+                <div className="w-full max-w-md mx-auto text-center">
+                    <p className="font-bold mb-4">Card {currentIndex + 1} of {data.cards.length}</p>
+                    <div className="h-64 mb-8 cursor-pointer" onClick={() => setFlipped(!flipped)}>
+                        <div className={`flip-card w-full h-full ${flipped ? 'flipped' : ''}`}>
+                            <div className="flip-card-inner shadow-lg rounded-2xl">
+                                <div className="flip-card-front">
+                                    <h2 className="font-display text-4xl font-bold">{card.term}</h2>
+                                </div>
+                                <div className="flip-card-back">
+                                    <p className="font-sans text-xl font-bold px-4">{card.def}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p className="text-sm text-gray-500 mb-6">Click card to flip</p>
+                    {flipped && (
+                        <div className="flex justify-center gap-4">
+                            <Button onClick={() => handleNext(false)} variant="outline">Review Again</Button>
+                            <Button onClick={() => handleNext(true)}>I know this</Button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const SimpleFillBlanksActivity = ({ data, onComplete }) => {
+            const [answers, setAnswers] = useState(Array(data.questions.length).fill(''));
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+            
+            // Ref to track which ones have already triggered the sound
+            const correctRef = React.useRef(Array(data.questions.length).fill(false));
+
+            const check = () => {
+                let s = 0;
+                answers.forEach((ans, i) => {
+                    if (ans.trim().toLowerCase() === data.questions[i].answer.toLowerCase()) s++;
+                });
+                setScore(s);
+                setSubmitted(true);
+            };
+
+            return (
+                <div className="w-full max-w-2xl mx-auto space-y-4">
+                    {data.questions.map((q, idx) => {
+                        const parts = q.q.split('_____');
+                        const isCorrect = answers[idx].trim().toLowerCase() === q.answer.toLowerCase();
+                        
+                        return (
+                            <div key={idx} className="bg-white p-4 rounded-xl shadow-sm flex flex-col sm:flex-row items-center gap-3">
+                                <span className="font-bold">{idx + 1}. {parts[0]}</span>
+                                <input type="text" className={`border-b-2 border-darkblue w-32 px-2 py-1 text-center font-bold outline-none bg-transparent
+                                    ${submitted ? (isCorrect ? 'text-success border-success' : 'text-error border-error') : ''}`}
+                                    value={answers[idx]} onChange={e => {
+                                        if(!submitted){
+                                            const newAns = [...answers];
+                                            newAns[idx] = e.target.value;
+                                            setAnswers(newAns);
+                                            
+                                            // Check typing in real time for feedback
+                                            if (e.target.value.trim().toLowerCase() === q.answer.toLowerCase() && !correctRef.current[idx]) {
+                                                 correctRef.current[idx] = true;
+                                                 playCorrectSound();
+                                                 const rect = e.target.getBoundingClientRect();
+                                                 fireConfetti((rect.left + rect.width / 2) / window.innerWidth, (rect.top + rect.height / 2) / window.innerHeight);
+                                            } else if (e.target.value.trim().toLowerCase() !== q.answer.toLowerCase()) {
+                                                 correctRef.current[idx] = false;
+                                            }
+                                        }
+                                    }} disabled={submitted} />
+                                <span className="font-bold">{parts[1]}</span>
+                                {submitted && !isCorrect && <span className="text-success text-sm ml-auto">Ans: {q.answer}</span>}
+                            </div>
+                        )
+                    })}
+                    <div className="text-center mt-8">
+                        {!submitted ? (
+                            <Button onClick={check}>Check Answers</Button>
+                        ) : (
+                            <div className="mt-6">
+                                <p className="font-display text-2xl font-bold mb-4">Score: {score} / {data.questions.length}</p>
+                                <Button onClick={() => onComplete(score)}>Continue</Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )
+        };
+
+        const FillAndWriteActivity = ({ data, onComplete }) => {
+            const [blanks, setBlanks] = useState(Array(data.blanks.length).fill(''));
+            const [writing, setWriting] = useState('');
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+            
+            const correctRef = React.useRef(Array(data.blanks.length).fill(false));
+
+            const check = () => {
+                let s = 0;
+                blanks.forEach((ans, i) => {
+                    if (ans.trim().toLowerCase() === data.blanks[i].answer.toLowerCase()) s++;
+                });
+                if (writing.length > 10) s++; // give point for writing
+                setScore(s);
+                setSubmitted(true);
+            };
+
+            return (
+                <div className="w-full max-w-3xl mx-auto space-y-8">
+                    <div className="bg-white p-6 rounded-2xl shadow-sm">
+                        <h3 className="font-display font-bold text-xl mb-4">Fill in the blanks:</h3>
+                        <div className="flex flex-wrap gap-2 mb-6">
+                            {data.blanks[0].options.map(opt => (
+                                <span key={opt} className="bg-lightbg px-3 py-1 rounded-full text-sm font-bold border border-gray-200">{opt}</span>
+                            ))}
+                        </div>
+                        <div className="space-y-4">
+                            {data.blanks.map((b, i) => {
+                                const isCorrect = blanks[i].trim().toLowerCase() === b.answer.toLowerCase();
+                                return (
+                                    <div key={i} className="flex flex-wrap items-center gap-2 text-lg">
+                                        <span>{b.textBefore}</span>
+                                        <input type="text" className={`border-b-2 border-darkblue w-24 text-center font-bold outline-none bg-transparent
+                                            ${submitted ? (isCorrect ? 'text-success border-success' : 'text-error border-error') : ''}`}
+                                            value={blanks[i]} onChange={e => {
+                                                if(!submitted){ 
+                                                    const n = [...blanks]; 
+                                                    n[i] = e.target.value; 
+                                                    setBlanks(n); 
+                                                    
+                                                    if (e.target.value.trim().toLowerCase() === b.answer.toLowerCase() && !correctRef.current[i]) {
+                                                        correctRef.current[i] = true;
+                                                        playCorrectSound();
+                                                        const rect = e.target.getBoundingClientRect();
+                                                        fireConfetti((rect.left + rect.width / 2) / window.innerWidth, (rect.top + rect.height / 2) / window.innerHeight);
+                                                    } else if (e.target.value.trim().toLowerCase() !== b.answer.toLowerCase()) {
+                                                        correctRef.current[i] = false;
+                                                    }
+                                                }
+                                            }} disabled={submitted} />
+                                        <span>{b.textAfter}</span>
+                                        {submitted && !isCorrect && <span className="text-sm text-success">({b.answer})</span>}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-2xl shadow-sm">
+                        <h3 className="font-display font-bold text-xl mb-2">Writing Task:</h3>
+                        <p className="whitespace-pre-line mb-4 text-gray-600">{data.writing}</p>
+                        <textarea className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-darkblue outline-none" 
+                                  rows="3" value={writing} onChange={e => setWriting(e.target.value)} disabled={submitted}></textarea>
+                    </div>
+
+                    <div className="text-center">
+                         {!submitted ? (
+                            <Button onClick={check}>Submit</Button>
+                        ) : (
+                            <div>
+                                <p className="font-display text-2xl font-bold mb-4">Great effort!</p>
+                                <Button onClick={() => onComplete(score)}>Continue</Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )
+        };
+
+        const OrderingActivity = ({ data, onComplete }) => {
+            const [items, setItems] = useState([]);
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+
+            useEffect(() => {
+                setItems([...data.items].sort(() => Math.random() - 0.5));
+            }, [data]);
+
+            const checkOrderRealTime = (newItems, btnElement) => {
+                let isCorrect = newItems.every((item, idx) => item === data.correct[idx]);
+                if (isCorrect) {
+                     playCorrectSound();
+                     if(btnElement) {
+                         const rect = btnElement.getBoundingClientRect();
+                         fireConfetti((rect.left + rect.width / 2) / window.innerWidth, (rect.top + rect.height / 2) / window.innerHeight);
+                     } else {
+                         fireConfetti();
+                     }
+                }
+            };
+
+            const moveUp = (idx, e) => {
+                if (idx === 0 || submitted) return;
+                const newItems = [...items];
+                [newItems[idx - 1], newItems[idx]] = [newItems[idx], newItems[idx - 1]];
+                setItems(newItems);
+                checkOrderRealTime(newItems, e.target);
+            };
+
+            const moveDown = (idx, e) => {
+                if (idx === items.length - 1 || submitted) return;
+                const newItems = [...items];
+                [newItems[idx + 1], newItems[idx]] = [newItems[idx], newItems[idx + 1]];
+                setItems(newItems);
+                checkOrderRealTime(newItems, e.target);
+            };
+
+            const check = () => {
+                let isCorrect = items.every((item, idx) => item === data.correct[idx]);
+                setScore(isCorrect ? items.length : 0);
+                setSubmitted(true);
+            };
+
+            return (
+                <div className="w-full max-w-2xl mx-auto">
+                    <p className="text-center font-bold text-lg mb-6">{data.titleText || data.title}</p>
+                    <div className="space-y-3 mb-8">
+                        {items.map((item, idx) => {
+                            const isCorrectPos = item === data.correct[idx];
+                            let borderClass = "border-transparent";
+                            if (submitted) borderClass = isCorrectPos ? "border-success" : "border-error";
+
+                            return (
+                                <div key={item} className={`bg-white p-4 rounded-xl shadow-sm border-2 flex items-center justify-between ${borderClass}`}>
+                                    <span className="font-bold text-lg">{item}</span>
+                                    {!submitted && (
+                                        <div className="flex flex-col gap-1">
+                                            <button onClick={(e) => moveUp(idx, e)} className="p-1 bg-gray-100 rounded hover:bg-gray-200" disabled={idx===0}>▲</button>
+                                            <button onClick={(e) => moveDown(idx, e)} className="p-1 bg-gray-100 rounded hover:bg-gray-200" disabled={idx===items.length-1}>▼</button>
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
+                    <div className="text-center">
+                        {!submitted ? (
+                            <Button onClick={check}>Check Order</Button>
+                        ) : (
+                            <div>
+                                {score > 0 ? <p className="font-bold text-success text-xl mb-4">Perfect Order!</p> : (
+                                    <div className="mb-4 text-left bg-white p-4 rounded-xl">
+                                        <p className="font-bold text-error mb-2">Correct Order:</p>
+                                        <ol className="list-decimal pl-5">
+                                            {data.correct.map(c => <li key={c}>{c}</li>)}
+                                        </ol>
+                                    </div>
+                                )}
+                                <Button onClick={() => onComplete(score)}>Continue</Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )
+        };
+
+        const OrderingWritingActivity = ({ data, onComplete }) => {
+            const [orderDone, setOrderDone] = useState(false);
+            const [writing, setWriting] = useState('');
+            const [orderScore, setOrderScore] = useState(0);
+
+            if (!orderDone) {
+                return <OrderingActivity data={data.ordering} onComplete={(s) => { setOrderScore(s); setOrderDone(true); }} />;
+            }
+
+            return (
+                <div className="w-full max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-sm text-center">
+                    <h3 className="font-display font-bold text-2xl mb-4 text-darkpink">My school habits</h3>
+                    <p className="whitespace-pre-line mb-6 text-gray-700 font-medium">{data.writing}</p>
+                    <textarea className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-darkyellow outline-none mb-6" 
+                                rows="5" placeholder="I always..." value={writing} onChange={e => setWriting(e.target.value)}></textarea>
+                    <Button onClick={() => onComplete(orderScore + 2)} disabled={writing.length < 10}>Finish Task</Button>
+                </div>
+            )
+        };
+
+        const SurveyActivity = ({ data, onComplete }) => {
+            const [answers, setAnswers] = useState(Array(data.questions.length).fill(null));
+            const [submitted, setSubmitted] = useState(false);
+
+            const toggle = (idx, val, e) => {
+                if (submitted) return;
+                const n = [...answers];
+                n[idx] = val;
+                setAnswers(n);
+                
+                // Play sound and confetti for "Yes" answers to be encouraging
+                if (val === true && answers[idx] !== true) {
+                    playCorrectSound();
+                    const rect = e.target.getBoundingClientRect();
+                    fireConfetti((rect.left + rect.width / 2) / window.innerWidth, (rect.top + rect.height / 2) / window.innerHeight);
+                }
+            };
+
+            const submit = () => {
+                setSubmitted(true);
+            };
+
+            const points = answers.filter(a => a === true).length;
+            let msg = "Keep trying to be a better friend.";
+            if (points >= 3 && points <= 5) msg = "You are a good friend.";
+            if (points >= 6) msg = "Excellent! You are a great friend at school.";
+
+            return (
+                <div className="w-full max-w-3xl mx-auto">
+                    <div className="space-y-4 mb-8">
+                        {data.questions.map((q, idx) => (
+                            <div key={idx} className="bg-white p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+                                <span className="font-bold flex-1">{idx + 1}. {q}</span>
+                                <div className="flex gap-2">
+                                    <button onClick={(e) => toggle(idx, true, e)} 
+                                        className={`px-6 py-2 rounded-full font-bold border-2 transition-colors
+                                        ${answers[idx] === true ? 'bg-success text-white border-success' : 'border-gray-200 hover:border-success'}`}>Yes</button>
+                                    <button onClick={(e) => toggle(idx, false, e)} 
+                                        className={`px-6 py-2 rounded-full font-bold border-2 transition-colors
+                                        ${answers[idx] === false ? 'bg-error text-white border-error' : 'border-gray-200 hover:border-error'}`}>No</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="text-center">
+                        {!submitted ? (
+                            <Button onClick={submit} disabled={answers.includes(null)}>See Results</Button>
+                        ) : (
+                            <div className="bg-white p-8 rounded-2xl shadow-sm inline-block">
+                                <h3 className="font-display text-3xl font-bold mb-2">Score: {points} / {data.questions.length}</h3>
+                                <p className="text-xl font-bold text-darkblue mb-6">{msg}</p>
+                                <Button onClick={() => onComplete(points)}>Finish Section</Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )
+        };
+
+        const FinalReviewActivity = ({ data, onComplete }) => {
+            const [step, setStep] = useState('mcq');
+            const [mcqScore, setMcqScore] = useState(0);
+
+            if (step === 'mcq') {
+                return (
+                    <div>
+                        <h2 className="text-2xl font-display font-bold text-center mb-6">Part 1: Multiple Choice Quiz</h2>
+                        <MCQActivity data={{questions: data.mcqs}} onComplete={(score) => {
+                            setMcqScore(score);
+                            setStep('writing');
+                        }} />
+                    </div>
+                )
+            }
+
+            return (
+                <div className="w-full max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow-md text-center">
+                    <h2 className="text-2xl font-display font-bold mb-6 text-darkpink">Part 2: Writing Challenge</h2>
+                    <p className="text-lg font-medium text-gray-700 mb-6">{data.writing}</p>
+                    <textarea className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-darkblue outline-none mb-6 text-lg" 
+                                rows="6" placeholder="My new school is..."></textarea>
+                    <Button onClick={() => onComplete(mcqScore + 5)}>Submit Final Review</Button>
+                </div>
+            )
+        }
+
+        // --- MAIN VIEWS ---
+
+        const LevelRenderer = ({ levelData, onComplete }) => {
+            const props = { data: levelData, onComplete };
+            switch (levelData.type) {
+                case 'mcq': return <MCQActivity {...props} />;
+                case 'tf': return <TFActivity {...props} />;
+                case 'matching': return <MatchingActivity {...props} />;
+                case 'matching-image': return <MatchingImageActivity {...props} />;
+                case 'sorting': return <SortingActivity {...props} />;
+                case 'bag-pack': return <BagPackActivity {...props} />;
+                case 'flashcards': return <FlashcardsActivity {...props} />;
+                case 'fill-blanks-simple': return <SimpleFillBlanksActivity {...props} />;
+                case 'fill-write': return <FillAndWriteActivity {...props} />;
+                case 'ordering': return <OrderingActivity {...props} />;
+                case 'ordering-writing': return <OrderingWritingActivity {...props} />;
+                case 'survey': return <SurveyActivity {...props} />;
+                default: return <div>Unknown activity type</div>;
+            }
+        };
+
+        const SectionView = ({ section, progress, onBack, onCompleteLevel }) => {
+            const [activeLevelId, setActiveLevelId] = useState(section.levels[0].id);
+            const activeLevel = section.levels.find(l => l.id === activeLevelId);
+
+            const handleLevelComplete = (score) => {
+                onCompleteLevel(section.id, activeLevelId, score);
+                const currentIndex = section.levels.findIndex(l => l.id === activeLevelId);
+                if (currentIndex < section.levels.length - 1) {
+                    setActiveLevelId(section.levels[currentIndex + 1].id);
+                } else {
+                    onBack();
+                }
+            };
+
+            return (
+                <div className="animate-fade-in w-full">
+                    <div className="mb-6 flex items-center justify-between">
+                        <button onClick={onBack} className="text-darkblue font-bold flex items-center gap-2 hover:text-darkpink transition-colors">
+                            <span>←</span> Back to Dashboard
+                        </button>
+                        <h2 className="text-3xl font-display font-bold flex items-center gap-3">
+                            <span className="text-4xl">{section.icon}</span> {section.title}
+                        </h2>
+                        <div className="w-24"></div> {/* spacer */}
+                    </div>
+
+                    {/* Level Tabs */}
+                    <div className="flex flex-wrap gap-2 mb-8 justify-center">
+                        {section.levels.map((lvl, idx) => {
+                            const isActive = lvl.id === activeLevelId;
+                            const isCompleted = progress[section.id]?.[lvl.id];
+                            return (
+                                <button key={lvl.id} onClick={() => setActiveLevelId(lvl.id)}
+                                    className={`px-4 py-2 rounded-t-lg font-bold text-sm md:text-base border-b-4 transition-all
+                                        ${isActive ? 'bg-white border-darkpink text-darkpink shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]' : 
+                                          'bg-gray-100 border-transparent text-gray-500 hover:bg-white'}
+                                    `}>
+                                    Level {idx + 1}: {lvl.title.split(':')[0]}
+                                    {isCompleted && ' ✅'}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="bg-lightbg rounded-b-2xl rounded-tr-2xl pt-4">
+                        <h3 className="text-xl font-bold text-center mb-8 text-darkblue">{activeLevel.title}</h3>
+                        <LevelRenderer key={activeLevelId} levelData={activeLevel} onComplete={handleLevelComplete} />
+                    </div>
+                </div>
+            );
+        };
+
+
+        const App = () => {
+            const [view, setView] = useState('dashboard'); // dashboard, section, review, result
+            const [activeSectionId, setActiveSectionId] = useState(null);
+            const [progress, setProgress] = useState({});
+            const [totalScore, setTotalScore] = useState(0);
+
+            // Load from localStorage
+            useEffect(() => {
+                const saved = localStorage.getItem('english_grade6_progress');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    setProgress(parsed.progress || {});
+                    setTotalScore(parsed.totalScore || 0);
+                }
+            }, []);
+
+            // Save to localStorage
+            useEffect(() => {
+                localStorage.setItem('english_grade6_progress', JSON.stringify({ progress, totalScore }));
+            }, [progress, totalScore]);
+
+            const completedSectionsCount = APP_DATA.sections.filter(s => {
+                const secProg = progress[s.id] || {};
+                return s.levels.every(l => secProg[l.id]);
+            }).length;
+
+            const totalSectionsCount = APP_DATA.sections.length;
+            const allSectionsCompleted = completedSectionsCount === totalSectionsCount;
+
+            const handleLevelComplete = (sectionId, levelId, scoreEarned) => {
+                setProgress(prev => {
+                    const newProg = { ...prev };
+                    if (!newProg[sectionId]) newProg[sectionId] = {};
+                    if (!newProg[sectionId][levelId]) {
+                        // Only add score first time
+                        setTotalScore(s => s + scoreEarned);
+                    }
+                    newProg[sectionId][levelId] = true;
+                    return newProg;
+                });
+            };
+
+            const resetProgress = () => {
+                if(confirm("Are you sure you want to restart all progress?")) {
+                    setProgress({});
+                    setTotalScore(0);
+                    setView('dashboard');
+                }
+            };
+
+            return (
+                <div className="min-h-screen pb-12 font-sans selection:bg-darkpink selection:text-white">
+                    {/* Header */}
+                    <header className="bg-darkblue text-white sticky top-0 z-50 shadow-md">
+                        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <h1 className="font-display text-2xl md:text-3xl font-bold cursor-pointer" onClick={() => setView('dashboard')}>
+                                    Unit 1: My New School
+                                </h1>
+                                <p className="text-yellow-200 text-sm font-semibold">Fun English Review for Grade 6</p>
+                            </div>
+                            <div className="flex gap-6 items-center">
+                                <div className="text-center">
+                                    <div className="text-xs uppercase tracking-wider text-gray-300">Progress</div>
+                                    <div className="font-bold text-lg">{completedSectionsCount} / {totalSectionsCount} Sections</div>
+                                </div>
+                                <div className="w-px h-8 bg-white/20"></div>
+                                <div className="text-center">
+                                    <div className="text-xs uppercase tracking-wider text-gray-300">Total Score</div>
+                                    <div className="font-bold text-xl text-darkyellow">{totalScore} <span className="text-sm">pts</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        {/* Progress Bar */}
+                        <div className="h-2 w-full bg-blue-900">
+                            <div className="h-full bg-darkyellow transition-all duration-500 ease-out" 
+                                 style={{ width: `${(completedSectionsCount / totalSectionsCount) * 100}%` }}></div>
+                        </div>
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main className="max-w-6xl mx-auto px-4 py-8">
+                        {view === 'dashboard' && (
+                            <div className="animate-fade-in">
+                                <div className="flex justify-between items-end mb-8">
+                                    <h2 className="text-3xl font-display font-bold text-darkblue">Dashboard</h2>
+                                    <button onClick={resetProgress} className="text-sm text-gray-500 hover:text-error underline">Restart All</button>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {APP_DATA.sections.map((sec) => {
+                                        const secProg = progress[sec.id] || {};
+                                        const isCompleted = sec.levels.every(l => secProg[l.id]);
+                                        
+                                        return (
+                                            <div key={sec.id} className="bg-white rounded-2xl p-6 card-shadow border-2 border-transparent hover:border-darkyellow transition-all flex flex-col h-full">
+                                                <div className="text-5xl mb-4">{sec.icon}</div>
+                                                <h3 className="font-display text-2xl font-bold mb-2 text-darkblue">{sec.title}</h3>
+                                                <p className="text-gray-600 mb-6 flex-grow">{sec.desc}</p>
+                                                
+                                                <div className="flex gap-2 mb-6">
+                                                    {sec.levels.map((l, i) => (
+                                                        <div key={l.id} className={`h-2 flex-1 rounded-full ${secProg[l.id] ? 'bg-success' : 'bg-gray-200'}`} title={`Level ${i+1}`}></div>
+                                                    ))}
+                                                </div>
+                                                
+                                                <Button onClick={() => { setActiveSectionId(sec.id); setView('section'); }} 
+                                                        variant={isCompleted ? 'outline' : 'primary'} className="w-full">
+                                                    {isCompleted ? 'Review Again' : 'Start'}
+                                                </Button>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+
+                                {/* Final Review Unlock */}
+                                <div className="mt-12 text-center">
+                                    <div className={`inline-block p-8 rounded-3xl border-4 ${allSectionsCompleted ? 'border-darkyellow bg-white shadow-xl' : 'border-gray-300 bg-gray-100 opacity-70'}`}>
+                                        <div className="text-6xl mb-4">🏆</div>
+                                        <h3 className="font-display text-3xl font-bold mb-4 text-darkblue">Final Unit Review</h3>
+                                        <p className="mb-6 font-medium max-w-md mx-auto text-gray-600">
+                                            {allSectionsCompleted 
+                                                ? "You have completed all sections! You are ready for the final challenge." 
+                                                : "Complete all 6 sections to unlock the final review challenge!"}
+                                        </p>
+                                        <Button onClick={() => setView('review')} disabled={!allSectionsCompleted} variant="secondary" className="px-8 py-4 text-xl">
+                                            Start Unit Review
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'section' && (
+                            <SectionView 
+                                section={APP_DATA.sections.find(s => s.id === activeSectionId)}
+                                progress={progress}
+                                onBack={() => setView('dashboard')}
+                                onCompleteLevel={handleLevelComplete}
+                            />
+                        )}
+
+                        {view === 'review' && (
+                            <div className="animate-fade-in">
+                                <h2 className="text-4xl font-display font-bold text-center mb-8 text-darkblue">Final Review Challenge</h2>
+                                <FinalReviewActivity data={APP_DATA.review} onComplete={(score) => {
+                                    setTotalScore(s => s + score);
+                                    setView('result');
+                                }} />
+                            </div>
+                        )}
+
+                        {view === 'result' && (
+                            <div className="animate-fade-in flex items-center justify-center min-h-[60vh]">
+                                <div className="bg-white p-12 rounded-3xl shadow-2xl text-center max-w-lg w-full">
+                                    <div className="text-8xl mb-6">🎉</div>
+                                    <h2 className="text-4xl font-display font-bold mb-4 text-darkblue">Unit 1 Completed!</h2>
+                                    <p className="text-xl font-bold text-gray-600 mb-8">Excellent work! Keep practising English every day.</p>
+                                    
+                                    <div className="bg-lightbg p-6 rounded-2xl mb-8">
+                                        <p className="text-sm uppercase tracking-wider text-gray-500 font-bold mb-1">Final Total Score</p>
+                                        <p className="text-5xl font-display font-bold text-darkyellow">{totalScore}</p>
+                                    </div>
+
+                                    <Button onClick={() => setView('dashboard')} className="w-full">Back to Dashboard</Button>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
